@@ -1,0 +1,13 @@
+asr:
+  model:
+    tokens: tokens.txt
+    encoder: encoder-epoch-99-avg-1.int8.onnx
+    decoder: decoder-epoch-99-avg-1.int8.onnx
+    joiner: joiner-epoch-99-avg-1.int8.onnx
+    provider: cpu
+    num_threads: 2
+  decoding:
+    sample_rate: 16000
+    chunk_secs: 0.2
+    method: greedy_search
+    max_active_paths: 4

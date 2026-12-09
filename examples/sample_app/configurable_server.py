@@ -14,7 +14,9 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from xtalk import Xtalk
+from xtalk import DefaultService, Xtalk
+
+from a01 import A01Manager
 
 logging.basicConfig(
     level=logging.INFO,
@@ -180,24 +182,41 @@ def download_frontend_utilities() -> None:
 
 parser = argparse.ArgumentParser(description="Xtalk Dev Server")
 parser.add_argument("--config", type=str, help="Path to the server configuration file")
+parser.add_argument("--host", default="0.0.0.0", help="Host address to bind")
 parser.add_argument("--port", type=int, help="Port number for the server to listen on")
 args = parser.parse_args()
 
 app = FastAPI(title="Xtalk Dev Server")
 
-xtalk_instance = Xtalk.from_config(args.config)
+with open(args.config, encoding="utf-8") as config_file:
+    config = json.load(config_file)
+
+backend_vad = bool(config.get("vad"))
+service_config = config.get("service_config", {})
+if "a01" in service_config:
+    service = DefaultService(
+        models=Xtalk.create_models_from_config(config_path_or_dict=config),
+        service_config=service_config,
+    )
+    service.register_manager(A01Manager)
+    xtalk_instance = Xtalk(
+        service_prototype=service, max_sessions=config.get("max_connections")
+    )
+else:
+    xtalk_instance = Xtalk.from_config(config)
 xtalk_instance.mount_routes(app)
 
 
 logs_path = Path(__file__).parent
 templates = Jinja2Templates(directory=str(logs_path / "templates"))
 app.mount("/static", StaticFiles(directory=str(logs_path / "static")), name="static")
-download_frontend_utilities()
-app.mount(
-    FRONTEND_UTILITIES_ROUTE,
-    StaticFiles(directory=str(FRONTEND_UTILITIES_DIR)),
-    name="frontend_utilities",
-)
+if not backend_vad:
+    download_frontend_utilities()
+    app.mount(
+        FRONTEND_UTILITIES_ROUTE,
+        StaticFiles(directory=str(FRONTEND_UTILITIES_DIR)),
+        name="frontend_utilities",
+    )
 try:
     app.mount(
         "/xtalk",
@@ -223,10 +242,14 @@ async def get_reference_audios():
 
 @app.get("/", response_class=HTMLResponse)
 async def read_root(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html")
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"backend_vad": backend_vad},
+    )
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=args.port or 11995)
+    uvicorn.run(app, host=args.host, port=args.port or 11995)

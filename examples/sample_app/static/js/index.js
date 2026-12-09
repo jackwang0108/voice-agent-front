@@ -12,9 +12,11 @@ function getWebSocketURL() {
 }
 
 const frontendUtilitiesBaseUrl = resolveAppURL("xtalk/frontend-utilities").toString();
+const backendVAD = document.body.dataset.backendVad === "true";
 const inputConfig = {
     frontendUtilitiesBaseUrl,
-    enableVAD: true,
+    enableVAD: !backendVAD,
+    enableEnhancer: !backendVAD,
 };
 const FRONTEND_VAD_ENABLED = inputConfig.enableVAD !== false;
 const session = createSession(getWebSocketURL(), {

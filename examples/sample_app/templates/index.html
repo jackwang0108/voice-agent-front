@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="./static/css/index.css" />
 </head>
 
-<body>
+<body data-backend-vad="{{ 'true' if backend_vad else 'false' }}">
     <div class="app">
         <button id="drawer-backdrop" class="drawer-backdrop" type="button" tabindex="-1"
             aria-label="关闭侧边栏"></button>

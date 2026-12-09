@@ -1,0 +1,18 @@
+{
+  "max_connections": 4,
+  "service_config": {
+    "enable_persistence": false,
+    "vad_min_speech_ms": 160,
+    "vad_redemption_ms": 500,
+    "a01": {}
+  },
+  "vad": {
+    "type": "SileroVAD"
+  },
+  "asr": {
+    "type": "ZipformerLocal",
+    "params": {
+      "model_dir": "server_configs/voice-agent-zipformer"
+    }
+  }
+}
